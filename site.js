@@ -72,7 +72,7 @@
   function drawScent(key) {
     const s = SCENTS[key];
     $('scent').innerHTML = `<div class="shots">${SHOTS.slice(0, SHOTS_READY).map((_, i) => photo(key, i + 1)).join('')}</div>
-      <form class="buy"><h1>${s.name}</h1><p class="notes">${s.notes}</p><p>${s.line}</p>
+      <form class="buy"><h1>${s.name}</h1><p class="notes">${s.notes}</p><p>${s.line}</p><p class="origin">From Breda, the Netherlands.</p>
         <fieldset><legend>Size</legend>${[50, 30].map((z, i) => `<label><input type="radio" name="size" value="${z}" id="size-${z}" ${i ? '' : 'checked'}><span>${z}mL</span><span>$${PRICE[z]}</span></label>`).join('')}</fieldset>
         <button class="btn">Add to cart</button>
         <dl><div><dt>Type</dt><dd>Eau de parfum. ${s.lean}.</dd></div>
@@ -117,6 +117,45 @@
     $('club-form').innerHTML = '<form><input id="email" type="email" required placeholder="Email address" aria-label="Email address"><button class="btn">Join</button></form><p id="club-msg" role="status"></p>';
     $('club-form').querySelector('form').addEventListener('submit', e => { e.preventDefault(); $('club-msg').textContent = 'This is a preview, so nothing was sent.'; });
   }
+
+  // Top of the page: the film plays once with the logo fading in, slides to the photo, then starts over.
+  const film = $('film'), track = $('track'), controls = $('controls'), toggle = $('film-toggle');
+  const LOGO_AT = 2500, PHOTO_FOR = 6000, FILM_FOR = 12700;
+  let slide = 0, stopped = false, timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const roll = () => film.play().catch(() => {});
+
+  function show(n, restart = true) {
+    timers.forEach(clearTimeout);
+    timers = [];
+    slide = n;
+    track.style.transform = `translateX(${-100 * n}%)`;
+    controls.classList.toggle('on-photo', n === 1);
+    controls.querySelectorAll('[data-slide]').forEach((b, i) => i === n ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    if (n === 0) {
+      if (restart) { film.currentTime = 0; film.parentElement.classList.remove('named'); }
+      later(() => film.parentElement.classList.add('named'), restart ? LOGO_AT : 0);
+    }
+    if (stopped) { film.pause(); return; }
+    if (n === 0) { roll(); later(() => show(1), FILM_FOR - film.currentTime * 1000); }
+    else later(() => show(0), PHOTO_FOR);
+  }
+  controls.addEventListener('click', e => { const b = e.target.closest('[data-slide]'); if (b) show(Number(b.dataset.slide)); });
+  toggle.addEventListener('click', () => {
+    stopped = !stopped;
+    toggle.textContent = stopped ? 'Play' : 'Pause';
+    toggle.setAttribute('aria-label', `${toggle.textContent} slides`);
+    show(slide, false);
+  });
+  let from = null;
+  track.addEventListener('touchstart', e => { from = e.touches[0].clientX; }, { passive: true });
+  track.addEventListener('touchend', e => {
+    const moved = e.changedTouches[0].clientX - from;
+    if (Math.abs(moved) > 40) show(moved < 0 ? 1 : 0, slide !== 0);
+  });
+  // Phones in low power mode refuse to start video until the first touch.
+  addEventListener('touchend', () => { if (!stopped && slide === 0 && film.paused) roll(); }, { passive: true });
+  show(0);
 
   drawCart();
   route();
