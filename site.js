@@ -121,9 +121,24 @@
   // Top of the page: the film plays once with the logo fading in, slides to the photo, then starts over.
   const film = $('film'), track = $('track'), controls = $('controls'), toggle = $('film-toggle');
   const LOGO_AT = 2500, PHOTO_FOR = 6000, FILM_FOR = 12700;
+  const scene = film.parentElement;
   let slide = 0, stopped = false, timers = [];
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  const roll = () => film.play().catch(() => {});
+  // Some phones refuse to start any video by themselves (Low Power Mode, for one).
+  // Then an animated picture of the same film plays instead.
+  const STILL = 'images/hero-video.jpg', MOVING = 'images/hero-film.webp';
+  let refused = false;
+  const picture = src => { if (!$('still').src.endsWith(src)) $('still').src = src; };
+  const roll = () => {
+    if (refused) { picture(MOVING); return; }
+    film.play().catch(e => {
+      if (e.name === 'AbortError') return;
+      refused = true;
+      film.remove();
+      if (!stopped) picture(MOVING);
+    });
+  };
+  film.addEventListener('playing', () => scene.classList.add('rolling'));
 
   function show(n, restart = true) {
     timers.forEach(clearTimeout);
@@ -133,10 +148,10 @@
     controls.classList.toggle('on-photo', n === 1);
     controls.querySelectorAll('[data-slide]').forEach((b, i) => i === n ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
     if (n === 0) {
-      if (restart) { film.currentTime = 0; film.parentElement.classList.remove('named'); }
-      later(() => film.parentElement.classList.add('named'), restart ? LOGO_AT : 0);
+      if (restart) { film.currentTime = 0; scene.classList.remove('named'); }
+      later(() => scene.classList.add('named'), restart ? LOGO_AT : 0);
     }
-    if (stopped) { film.pause(); return; }
+    if (stopped) { film.pause(); if (refused) picture(STILL); return; }
     if (n === 0) { roll(); later(() => show(1), FILM_FOR - film.currentTime * 1000); }
     else later(() => show(0), PHOTO_FOR);
   }
@@ -153,8 +168,6 @@
     const moved = e.changedTouches[0].clientX - from;
     if (Math.abs(moved) > 40) show(moved < 0 ? 1 : 0, slide !== 0);
   });
-  // Phones in low power mode refuse to start video until the first touch.
-  addEventListener('touchend', () => { if (!stopped && slide === 0 && film.paused) roll(); }, { passive: true });
   show(0);
 
   drawCart();
