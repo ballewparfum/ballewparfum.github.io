@@ -1,7 +1,7 @@
 {
   const LIVE = /(^|\.)ballewparfum\.com$/.test(location.hostname);
   const SHIPPING = 10;
-  const PRICE = { 50: 150, 30: 80 };
+  const PRICE = { 50: 150, 30: 95 };
 
   // Photos: save files as images/<key>-1.jpg to images/<key>-3.jpg and they appear by themselves.
   const SHOTS = ['50mL bottle, straight on', 'bottle in a hand', 'both sizes with the box'];

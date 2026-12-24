@@ -5,10 +5,10 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 // Prices live here, on the server. The browser only says what was chosen,
 // never what it costs. Keep these in step with the prices shown on the site.
 const PRICES = {
-  'Provocative': { 30: 80, 50: 150 },
-  'Elusive': { 30: 80, 50: 150 },
-  'Apparition': { 30: 80, 50: 150 },
-  'Desert Apparition': { 30: 80, 50: 150 },
+  'Provocative': { 30: 95, 50: 150 },
+  'Elusive': { 30: 95, 50: 150 },
+  'Apparition': { 30: 95, 50: 150 },
+  'Desert Apparition': { 30: 95, 50: 150 },
 };
 
 function toLineItem(item) {
